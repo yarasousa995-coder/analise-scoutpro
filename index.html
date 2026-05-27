@@ -225,24 +225,61 @@ async function apiFetch(path,params){
   }catch(e){console.error(e);return null;}
 }
 
+// Tradução de nomes PT → EN para a API
+const TRANSLATE={
+  'flamengo':'Flamengo','palmeiras':'Palmeiras','corinthians':'Corinthians',
+  'são paulo':'Sao Paulo','sao paulo':'Sao Paulo','santos':'Santos',
+  'atletico mineiro':'Atletico Mineiro','atlético mineiro':'Atletico Mineiro',
+  'atletico-mg':'Atletico Mineiro','grêmio':'Gremio','gremio':'Gremio',
+  'internacional':'Internacional','botafogo':'Botafogo','vasco':'Vasco da Gama',
+  'fluminense':'Fluminense','cruzeiro':'Cruzeiro','fortaleza':'Fortaleza',
+  'bahia':'Bahia','athletico paranaense':'Athletico Paranaense',
+  'brasileirao':'Brasileirao','brasileirão':'Brasileirao',
+  'serie a':'Serie A Brasil','champions':'UEFA Champions League',
+  'premier league':'Premier League','la liga':'La Liga',
+  'bundesliga':'Bundesliga','serie a italia':'Serie A','ligue 1':'Ligue 1',
+  'copa do brasil':'Copa do Brasil','libertadores':'Copa Libertadores',
+  'lakers':'Los Angeles Lakers','celtics':'Boston Celtics',
+  'warriors':'Golden State Warriors','heat':'Miami Heat',
+  'bulls':'Chicago Bulls','nets':'Brooklyn Nets',
+  'nba':'NBA','nbb':'NBB',
+  'djokovic':'Djokovic','sinner':'Sinner','alcaraz':'Alcaraz',
+  'swiatek':'Swiatek','sabalenka':'Sabalenka',
+  'roland garros':'Roland Garros','wimbledon':'Wimbledon',
+  'us open':'US Open','australian open':'Australian Open',
+  'atp':'ATP','wta':'WTA'
+};
+
+function translateQuery(q){
+  const lower=q.toLowerCase().trim();
+  return TRANSLATE[lower]||q;
+}
+
 async function doSearch(){
-  const q=document.getElementById('searchInput').value.trim();
-  if(!q){showError('Digite algo para buscar.');return;}
-  showLoading('Buscando "'+q+'"...');
-  const from=getDate(-7),to=getDate(3);
+  const raw=document.getElementById('searchInput').value.trim();
+  if(!raw){showError('Digite algo para buscar.');return;}
+  const q=translateQuery(raw);
+  showLoading('Buscando "'+raw+'"...');
+  const from=getDate(-14),to=getDate(7);
   let data=null,path='/'+sport+'/';
 
   if(sport==='football'){
     data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to,teamName:q});
     if(!data?.result?.length) data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to,leagueName:q});
+    if(!data?.result?.length) data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from:getDate(-30),to:getDate(7),teamName:q});
   } else if(sport==='basketball'){
     data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to,teamName:q});
+    if(!data?.result?.length) data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to,leagueName:q});
   } else {
-    data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to});
+    data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to,teamName:q});
+    if(!data?.result?.length) data=await apiFetch(path,{met:'Fixtures',APIkey:'test',from,to});
   }
 
   lastResults=data?.result||[];
-  document.getElementById('searchHint').textContent=lastResults.length+' resultado(s) encontrado(s)';
+  const hint=lastResults.length
+    ? lastResults.length+' resultado(s) para "'+raw+'"'+(q!==raw?' (buscado como: '+q+')':'')
+    : 'Nenhum resultado para "'+raw+'". Tente em inglês ou outro período.';
+  document.getElementById('searchHint').textContent=hint;
   renderResults(lastResults,'Todos');
 }
 
